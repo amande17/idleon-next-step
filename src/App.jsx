@@ -797,6 +797,7 @@ function ImportData() {
   });
 
   const [importStatus, setImportStatus] = useState("");
+
   const [previewData, setPreviewData] = useState(() => {
     const savedData = localStorage.getItem("idleonImportedData");
 
@@ -821,7 +822,7 @@ function ImportData() {
       localStorage.setItem("idleonImportedData", JSON.stringify(parsedData));
     } catch (error) {
       setImportStatus(
-        "That is not valid JSON yet. Check for missing commas, brackets, or quotes.",
+        "That is not valid JSON yet. Check for missing commas, brackets, or quotes."
       );
       setPreviewData(null);
       console.log("Invalid JSON:", error);
@@ -837,43 +838,60 @@ function ImportData() {
   }
 
   function generateTasksFromImport() {
-  if (!previewData) {
-    setImportStatus("Import valid JSON first before generating tasks.");
-    return;
-  }
-
-  const savedTasks = localStorage.getItem("idleonTasks");
-  let currentTasks = tasks;
-
-  try {
-    if (savedTasks) {
-      const parsedTasks = JSON.parse(savedTasks);
-
-      if (Array.isArray(parsedTasks)) {
-        currentTasks = parsedTasks;
-      }
+    if (!previewData) {
+      setImportStatus("Import valid JSON first before generating tasks.");
+      return;
     }
-  } catch (error) {
-    console.log("Could not load saved tasks:", error);
+
+    const savedTasks = localStorage.getItem("idleonTasks");
+    let currentTasks = tasks;
+
+    try {
+      if (savedTasks) {
+        const parsedTasks = JSON.parse(savedTasks);
+
+        if (Array.isArray(parsedTasks)) {
+          currentTasks = parsedTasks;
+        }
+      }
+    } catch (error) {
+      console.log("Could not load saved tasks:", error);
+    }
+
+    const generatedTasks = createTasksFromImportedData(previewData);
+
+    if (generatedTasks.length === 0) {
+      setImportStatus("No tasks could be generated from this import yet.");
+      return;
+    }
+
+    const existingTaskTitles = currentTasks.map((task) =>
+      task.title.toLowerCase()
+    );
+
+    const newTasks = generatedTasks.filter((task) => {
+      return !existingTaskTitles.includes(task.title.toLowerCase());
+    });
+
+    if (newTasks.length === 0) {
+      setImportStatus(
+        "No new tasks were added. These generated tasks already exist."
+      );
+      return;
+    }
+
+    const updatedTasks = [...currentTasks, ...newTasks];
+
+    localStorage.setItem("idleonTasks", JSON.stringify(updatedTasks));
+
+    setImportStatus(
+      `${newTasks.length} new task${newTasks.length > 1 ? "s" : ""} added. ${
+        generatedTasks.length - newTasks.length
+      } duplicate task${
+        generatedTasks.length - newTasks.length === 1 ? "" : "s"
+      } skipped.`
+    );
   }
-
-  const generatedTasks = createTasksFromImportedData(previewData);
-
-  if (generatedTasks.length === 0) {
-    setImportStatus("No tasks could be generated from this import yet.");
-    return;
-  }
-
-  const updatedTasks = [...currentTasks, ...generatedTasks];
-
-  localStorage.setItem("idleonTasks", JSON.stringify(updatedTasks));
-
-  setImportStatus(
-    `${generatedTasks.length} generated task${
-      generatedTasks.length > 1 ? "s" : ""
-    } added to your Tasks page.`
-  );
-}
 
   const previewKeys =
     previewData && typeof previewData === "object"
