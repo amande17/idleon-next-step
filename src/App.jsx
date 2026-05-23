@@ -893,6 +893,52 @@ function ImportData() {
     );
   }
 
+function removeGeneratedTasks() {
+  const savedTasks = localStorage.getItem("idleonTasks");
+
+  let currentTasks = tasks;
+
+  try {
+    if (savedTasks) {
+      const parsedTasks = JSON.parse(savedTasks);
+
+      if (Array.isArray(parsedTasks)) {
+        currentTasks = parsedTasks;
+      }
+    }
+  } catch (error) {
+    console.log("Could not load saved tasks:", error);
+  }
+
+  const generatedTaskTitles = [
+    "Review Imported Account Data",
+    "Review Imported Characters",
+    "Review Imported Stamps",
+    "Review Imported Alchemy",
+  ];
+
+  const filteredTasks = currentTasks.filter((task) => {
+    const isNewGeneratedTask = task.source === "import";
+    const isOldGeneratedTask = generatedTaskTitles.includes(task.title);
+    const isGeneratedPlanningTask =
+      task.category === "Planning" && task.title.startsWith("Plan Around");
+
+    return (
+      !isNewGeneratedTask &&
+      !isOldGeneratedTask &&
+      !isGeneratedPlanningTask
+    );
+  });
+
+  localStorage.setItem("idleonTasks", JSON.stringify(filteredTasks));
+
+  const removedCount = currentTasks.length - filteredTasks.length;
+
+  setImportStatus(
+    `${removedCount} generated task${removedCount === 1 ? "" : "s"} removed.`
+  );
+}
+
   const previewKeys =
     previewData && typeof previewData === "object"
       ? Object.keys(previewData).slice(0, 12)
@@ -922,19 +968,26 @@ function ImportData() {
           ></textarea>
 
           <div className="import-actions">
-            <button onClick={validateJson}>Validate & Save</button>
+  <button onClick={validateJson}>Validate & Save</button>
 
-            <button
-              className="button-secondary"
-              onClick={generateTasksFromImport}
-            >
-              Generate Tasks
-            </button>
+  <button
+    className="button-secondary"
+    onClick={generateTasksFromImport}
+  >
+    Generate Tasks
+  </button>
 
-            <button className="button-secondary" onClick={clearImport}>
-              Clear Import
-            </button>
-          </div>
+  <button
+    className="button-secondary"
+    onClick={removeGeneratedTasks}
+  >
+    Remove Generated Tasks
+  </button>
+
+  <button className="button-secondary" onClick={clearImport}>
+    Clear Import
+  </button>
+</div>
 
           {importStatus && <p className="import-status">{importStatus}</p>}
         </div>
